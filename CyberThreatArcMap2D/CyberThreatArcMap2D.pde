@@ -18,8 +18,15 @@ void setup() {
   smooth();
   
   worldMap = loadImage("world_dark.png");
+  if (worldMap == null) {
+    throw new RuntimeException("Could not load data/world_dark.png");
+  }
+
   logTable = loadTable("threat_data.csv", "header");
-  
+  if (logTable == null) {
+    throw new RuntimeException("Could not load data/threat_data.csv");
+  }
+
   // Konversi koordinat Jakarta ke piksel layar
   targetX = map(targetLon, -180, 180, 0, width);
   targetY = map(targetLat, 90, -90, 0, height - 50);
@@ -61,13 +68,20 @@ void draw() {
 
 void spawnNextAttack() {
   TableRow row = logTable.getRow(currentRow);
+  float lat = row.getFloat("lat");
+  float lon = row.getFloat("lon");
+
+  if (Float.isNaN(lat) || Float.isNaN(lon) ||
+      lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    throw new RuntimeException("Invalid latitude/longitude in CSV data row " +
+      (currentRow + 2));
+  }
+
   String ts = row.getString("timestamp");
   String ip = row.getString("ip");
   String country = row.getString("country");
   String city = row.getString("city");
-  float lat = row.getFloat("lat");
-  float lon = row.getFloat("lon");
-  
+
   float startX = map(lon, -180, 180, 0, width);
   float startY = map(lat, 90, -90, 0, height - 50);
   
