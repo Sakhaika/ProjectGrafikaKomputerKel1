@@ -2,7 +2,7 @@ class AttackArc {
   float x1, y1, x2, y2;
   float cx1, cy1, cx2, cy2;
   float t = 0.0;
-  float speed = 0.025;
+  float speed = 0.012;
   float alpha = 255;
 
   AttackArc(float x1, float y1, float x2, float y2) {
@@ -43,8 +43,9 @@ class AttackArc {
     
     // Animasi paket serangan yang meluncur di sepanjang garis
     if (t < 1.0) {
-      float px = bezierPoint(x1, cx1, cx2, x2, t);
-      float py = bezierPoint(y1, cy1, cy2, y2, t);
+      float f = easeInOutCubic(t);
+      float px = bezierPoint(x1, cx1, cx2, x2, f);
+      float py = bezierPoint(y1, cy1, cy2, y2, f);
       fill(255, 220, 100);
       ellipse(px, py, 7, 7);
     } else {
@@ -54,6 +55,17 @@ class AttackArc {
       float rippleSize = map(alpha, 255, 0, 5, 35);
       ellipse(x2, y2, rippleSize, rippleSize);
     }
+  }
+
+  // Ease-in-out cubic: lambat di awal dan akhir, cepat di tengah
+  float easeInOutCubic(float t) {
+    float f;
+    if (t < 0.5) {
+      f = 4 * pow(t, 3);
+    } else {
+      f = 1 - pow(-2 * t + 2, 3) / 2;
+    }
+    return f;
   }
 
   boolean isFinished() {

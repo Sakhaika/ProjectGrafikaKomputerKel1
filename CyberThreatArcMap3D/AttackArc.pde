@@ -2,7 +2,7 @@ class AttackArc {
   final int PATH_STEPS = 48;
   PVector[] path = new PVector[PATH_STEPS + 1];
   float progress = 0;
-  float speed = 0.025;
+  float speed = 0.012;
   float alpha = 255;
 
   AttackArc(float startLat, float startLon, float endLat, float endLon,
@@ -61,10 +61,7 @@ class AttackArc {
     for (int i = 0; i < PATH_STEPS; i++) {
       PVector a = path[i];
       PVector b = path[i + 1];
-      if (isPointVisible(a, rotationY, rotationX) &&
-          isPointVisible(b, rotationY, rotationX)) {
-        line(a.x, a.y, a.z, b.x, b.y, b.z);
-      }
+      line(a.x, a.y, a.z, b.x, b.y, b.z);
     }
 
     PVector source = path[0];
@@ -73,7 +70,7 @@ class AttackArc {
     }
 
     if (progress < 1) {
-      PVector packet = pointAt(progress);
+      PVector packet = pointAt(easeInOutCubic(progress));
       if (isPointVisible(packet, rotationY, rotationX)) {
         drawMarker(packet, 5, color(255, 220, 100));
       }
@@ -82,6 +79,7 @@ class AttackArc {
       if (isPointVisible(target, rotationY, rotationX)) {
         pushMatrix();
         translate(target.x, target.y, target.z);
+        faceSurface(targetLat, targetLon);
         noFill();
         stroke(255, 50, 90, alpha);
         strokeWeight(2);
@@ -112,6 +110,16 @@ class AttackArc {
     fill(markerColor);
     sphere(markerSize);
     popMatrix();
+  }
+
+  float easeInOutCubic(float t) {
+    float f;
+    if (t < 0.5) {
+      f = 4 * pow(t, 3);
+    } else {
+      f = 1 - pow(-2 * t + 2, 3) / 2;
+    }
+    return f;
   }
 
   boolean isFinished() {

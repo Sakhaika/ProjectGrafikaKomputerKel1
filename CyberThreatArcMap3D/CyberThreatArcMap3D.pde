@@ -10,7 +10,7 @@ final int LONGITUDE_STEPS = 96;
 int currentRow = 0;
 int lastPlayedRow = -1;
 int lastSpawnTime = 0;
-int spawnInterval = 800;
+int spawnInterval = 1200;
 boolean isPaused = false;
 
 float targetLat = -6.2088;
@@ -18,6 +18,8 @@ float targetLon = 106.8456;
 float globeRotation = -HALF_PI;
 float globeTilt = -0.12;
 float simulationTime = 0;
+float zoomScale = 1.0;
+float targetZoom = 1.0;
 
 void setup() {
   size(1200, 650, P3D);
@@ -39,23 +41,23 @@ void setup() {
 void draw() {
   background(10, 14, 23);
 
-  if (!isPaused) {
-    simulationTime += 1;
-    globeRotation += 0.0015;
+  simulationTime += 1;
+  globeRotation += 0.0015;
+  zoomScale = lerp(zoomScale, targetZoom, 0.1);
 
-    if (logTable.getRowCount() > 0 &&
-        millis() - lastSpawnTime >= spawnInterval) {
-      spawnNextAttack();
-      lastSpawnTime = millis();
-    }
+  if (!isPaused && logTable.getRowCount() > 0 &&
+      millis() - lastSpawnTime >= spawnInterval) {
+    spawnNextAttack();
+    lastSpawnTime = millis();
+  }
 
-    for (int i = activeArcs.size() - 1; i >= 0; i--) {
-      activeArcs.get(i).update();
-    }
+  for (int i = activeArcs.size() - 1; i >= 0; i--) {
+    activeArcs.get(i).update();
   }
 
   pushMatrix();
   translate(width * 0.5, (height - 50) * 0.5, 0);
+  scale(zoomScale);
   rotateX(globeTilt);
   rotateY(globeRotation);
   drawTexturedGlobe();
@@ -78,6 +80,21 @@ void draw() {
 
 void drawTexturedGlobe() {
   noStroke();
+  fill(10, 14, 23);
+
+  for (int latIndex = 0; latIndex < LATITUDE_STEPS; latIndex++) {
+    float upperLat = HALF_PI - PI * latIndex / LATITUDE_STEPS;
+    float lowerLat = HALF_PI - PI * (latIndex + 1) / LATITUDE_STEPS;
+
+    beginShape(TRIANGLE_STRIP);
+    for (int lonIndex = 0; lonIndex <= LONGITUDE_STEPS; lonIndex++) {
+      float lon = -PI + TWO_PI * lonIndex / LONGITUDE_STEPS;
+      oceanVertex(upperLat, lon);
+      oceanVertex(lowerLat, lon);
+    }
+    endShape();
+  }
+
   fill(255);
 
   for (int latIndex = 0; latIndex < LATITUDE_STEPS; latIndex++) {
@@ -93,6 +110,15 @@ void drawTexturedGlobe() {
     }
     endShape();
   }
+}
+
+void oceanVertex(float lat, float lon) {
+  float radius = GLOBE_RADIUS - 1;
+  vertex(
+    radius * cos(lat) * sin(lon),
+    -radius * sin(lat),
+    radius * cos(lat) * cos(lon)
+  );
 }
 
 void globeVertex(float lat, float lon) {
@@ -124,6 +150,7 @@ void drawTargetServer() {
   float pulse = 13 + sin(simulationTime * 0.1) * 5;
   pushMatrix();
   translate(target.x, target.y, target.z);
+  faceSurface(targetLat, targetLon);
   noFill();
   stroke(0, 255, 180, 190);
   strokeWeight(2);
@@ -132,6 +159,11 @@ void drawTargetServer() {
   noStroke();
   sphere(4);
   popMatrix();
+}
+
+void faceSurface(float lat, float lon) {
+  rotateY(radians(lon));
+  rotateX(radians(lat));
 }
 
 boolean isPointVisible(PVector point, float rotationY, float rotationX) {
@@ -178,8 +210,8 @@ void drawHUD() {
   fill(0, 220, 255);
   textSize(13);
   String status = isPaused ? "PAUSED" : "PLAYING";
-  text("ATTACK FEED  |  " + status +
-    "  |  SPACE: PAUSE/PLAY  |  DRAG: ROTATE", 28, height - 175);
+  text("LIVE THREAT FEED  |  " + status +
+    "  |  SPACE: PAUSE/PLAY  |  DRAG: ROTATE  |  SCROLL: ZOOM", 28, height - 175);
 
   fill(220);
   textSize(11);
@@ -228,11 +260,16 @@ void keyPressed() {
   }
 }
 
+void mouseWheel(MouseEvent event) {
+  float e = event.getCount();
+  targetZoom = constrain(targetZoom - e * 0.01, 0.6, 2.0);
+}
+
 void mouseDragged() {
   if (mouseY < height - 50) {
     globeRotation += (mouseX - pmouseX) * 0.01;
     globeTilt = constrain(
-      globeTilt + (mouseY - pmouseY) * 0.01,
+      globeTilt - (mouseY - pmouseY) * 0.01,
       -1.2,
       1.2
     );

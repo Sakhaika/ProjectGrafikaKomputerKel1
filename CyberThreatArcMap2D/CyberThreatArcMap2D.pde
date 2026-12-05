@@ -5,7 +5,7 @@ ArrayList<String> recentLogs = new ArrayList<String>();
 
 int currentRow = 0;
 int lastSpawnTime = 0;
-int spawnInterval = 800; // Munculkan serangan baru setiap 800 ms
+int spawnInterval = 1200; // Munculkan serangan baru setiap 1200 ms
 boolean isPaused = false;
 
 // Koordinat Target Server (Contoh: Jakarta, Indonesia)
@@ -103,7 +103,8 @@ void drawHUD() {
   
   fill(0, 220, 255);
   textSize(13);
-  text("LIVE THREAT FEED (Tekan SPASI untuk Pause/Play)", 28, height - 175);
+  String status = isPaused ? "PAUSED" : "PLAYING";
+  text("LIVE THREAT FEED  |  " + status + "  |  SPACE: PAUSE/PLAY", 28, height - 175);
   
   fill(220);
   textSize(11);
